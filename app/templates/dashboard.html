@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="stats">
+  <div class="stat"><b>{{ stats.total }}</b><span>Total</span></div>
+  {% for s, n in stats.by_status.items() %}<div class="stat"><b>{{ n }}</b><span>{{ s }}</span></div>{% endfor %}
+  <div class="stat accent"><b>{{ stats.interview_rate }}%</b><span>Interview rate</span></div>
+  <div class="stat accent"><b>{{ stats.offer_rate }}%</b><span>Offer rate</span></div>
+</section>
+
+<section class="charts">
+  <div class="card"><h3>Pipeline</h3><canvas id="statusChart" height="180"></canvas></div>
+  <div class="card"><h3>Applications per month</h3><canvas id="monthChart" height="180"></canvas></div>
+</section>
+
+<div class="card">
+  <div class="toolbar">
+    <form method="get" class="inline">
+      <input name="q" placeholder="Search company or role" value="{{ q }}">
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <button class="btn small">Filter</button>
+    </form>
+    <a class="btn" href="{{ url_for('main.create') }}">+ Add application</a>
+  </div>
+
+  {% if items %}
+  <table>
+    <thead><tr><th>Company</th><th>Role</th><th>Status</th><th>Location</th><th>Salary</th><th>Applied</th><th></th></tr></thead>
+    <tbody>
+    {% for a in items %}
+    <tr>
+      <td>{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.company }}</a>{% else %}{{ a.company }}{% endif %}</td>
+      <td>{{ a.role }}</td>
+      <td>
+        <form method="post" action="{{ url_for('main.set_status', app_id=a.id) }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <select name="status" class="badge {{ a.status|lower }}" onchange="this.form.submit()">
+            {% for s in statuses %}<option {% if s == a.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+        </form>
+      </td>
+      <td>{{ a.location or '—' }}</td>
+      <td>{{ '{:,}'.format(a.salary) if a.salary else '—' }}</td>
+      <td>{{ a.applied_on }}</td>
+      <td class="actions">
+        <a href="{{ url_for('main.edit', app_id=a.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('main.delete', app_id=a.id) }}" class="inline"
+              onsubmit="return confirm('Delete this application?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <button class="link danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted center">No applications yet. Add your first one!</p>
+  {% endif %}
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+fetch("{{ url_for('main.api_stats') }}").then(r => r.json()).then(d => {
+  new Chart(document.getElementById("statusChart"), {
+    type: "doughnut",
+    data: { labels: Object.keys(d.by_status),
+            datasets: [{ data: Object.values(d.by_status),
+                         backgroundColor: ["#94a3b8","#3b82f6","#f59e0b","#22c55e","#ef4444"] }] }
+  });
+  new Chart(document.getElementById("monthChart"), {
+    type: "bar",
+    data: { labels: Object.keys(d.by_month),
+            datasets: [{ label: "Applications", data: Object.values(d.by_month), backgroundColor: "#6366f1" }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+});
+</script>
+{% endblock %}

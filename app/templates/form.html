@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · JobTrackr{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{{ title }}</h2>
+  <form method="post" class="grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label>Company * <input name="company" value="{{ request.form.get('company', item.company or '') }}" required></label>
+    <label>Role * <input name="role" value="{{ request.form.get('role', item.role or '') }}" required></label>
+    <label>Status
+      <select name="status">
+        {% for s in statuses %}<option {% if (request.form.get('status') or item.status or 'Applied') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Applied on <input type="date" name="applied_on" value="{{ request.form.get('applied_on', item.applied_on or '') }}"></label>
+    <label>Location <input name="location" value="{{ request.form.get('location', item.location or '') }}"></label>
+    <label>Salary (annual) <input name="salary" inputmode="numeric" value="{{ request.form.get('salary', item.salary or '') }}"></label>
+    <label class="wide">Job URL <input type="url" name="url" value="{{ request.form.get('url', item.url or '') }}"></label>
+    <label class="wide">Notes <textarea name="notes" rows="4">{{ request.form.get('notes', item.notes or '') }}</textarea></label>
+    <div class="wide"><button class="btn">Save</button> <a href="{{ url_for('main.dashboard') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
